@@ -1,13 +1,13 @@
 modLoader="javafml"
 loaderVersion="[47,)"
 license="AGPL-3.0-or-later"
-issueTrackerURL="https://github.com/better-content/dynamic-trees-for-malum/issues"
+issueTrackerURL="https://github.com/good-content-modpack/dynamic-trees-for-malum/issues"
 
 [[mods]]
 modId="better_malum_dynamic_trees"
 version="${file.jarVersion}"
 displayName="Dynamic Trees for Malum"
-displayURL="https://github.com/better-content/dynamic-trees-for-malum"
+displayURL="https://github.com/good-content-modpack/dynamic-trees-for-malum"
 authors="gerald"
 description='''Dynamic Trees compatibility addon for Malum Runewood trees.'''
 
