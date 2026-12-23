@@ -1,4 +1,4 @@
-# Malum Dynamic Trees: playtest qualification inventory
+# Dynamic Trees for Malum — playtest qualification inventory
 
 **Status: authoring only; not a qualification result.** This inventory describes this source checkout, not the mod jar staged in the selected build-69 pack reference. No tests, builds, native servers, clients, or pack campaigns were executed for this authoring pass. Compare the staged binary and its exact dependency set to this source before attributing a result to the friends' world. The friends' Lineage playtest has not begun.
 
