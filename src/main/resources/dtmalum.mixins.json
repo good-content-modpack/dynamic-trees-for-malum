@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.goodcontent.dtmalum.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "dtmalum.refmap.json",
+  "mixins": ["DynamicTreeFeatureMixin", "WeepingWellStructureMixin"],
+  "injectors": {"defaultRequire": 1}
+}

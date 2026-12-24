@@ -1,6 +1,6 @@
 {
   "values": [
-    "better_malum_dynamic_trees:stripped_runewood_branch",
-    "better_malum_dynamic_trees:stripped_azure_runewood_branch"
+    "dtmalum:stripped_runewood_branch",
+    "dtmalum:stripped_azure_runewood_branch"
   ]
 }

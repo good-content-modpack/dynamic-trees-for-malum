@@ -4,35 +4,35 @@ license="AGPL-3.0-or-later"
 issueTrackerURL="https://github.com/good-content-modpack/dynamic-trees-for-malum/issues"
 
 [[mods]]
-modId="better_malum_dynamic_trees"
+modId="dtmalum"
 version="${file.jarVersion}"
 displayName="Dynamic Trees for Malum"
 displayURL="https://github.com/good-content-modpack/dynamic-trees-for-malum"
 authors="gerald"
 description='''Dynamic Trees compatibility addon for Malum Runewood trees.'''
 
-[[dependencies.better_malum_dynamic_trees]]
+[[dependencies.dtmalum]]
     modId="forge"
     mandatory=true
     versionRange="[47.4.13,48)"
     ordering="NONE"
     side="BOTH"
 
-[[dependencies.better_malum_dynamic_trees]]
+[[dependencies.dtmalum]]
     modId="minecraft"
     mandatory=true
     versionRange="[1.20.1,1.21)"
     ordering="NONE"
     side="BOTH"
 
-[[dependencies.better_malum_dynamic_trees]]
+[[dependencies.dtmalum]]
     modId="dynamictrees"
     mandatory=true
     versionRange="[1.20.1-1.4.11,1.20.1-1.5.0)"
     ordering="AFTER"
     side="BOTH"
 
-[[dependencies.better_malum_dynamic_trees]]
+[[dependencies.dtmalum]]
     modId="malum"
     mandatory=true
     versionRange="[1.6.7,)"

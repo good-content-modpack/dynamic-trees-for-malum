@@ -1,6 +1,6 @@
 {
   "values": [
-    "better_malum_dynamic_trees:runewood_seed",
-    "better_malum_dynamic_trees:azure_runewood_seed"
+    "dtmalum:runewood_seed",
+    "dtmalum:azure_runewood_seed"
   ]
 }
