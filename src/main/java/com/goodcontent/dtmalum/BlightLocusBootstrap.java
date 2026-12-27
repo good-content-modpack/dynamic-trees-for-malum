@@ -2,6 +2,7 @@ package com.goodcontent.dtmalum;
 
 import com.sammy.malum.common.worldevent.ActiveBlightEvent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.server.level.ServerLevel;
@@ -68,6 +69,10 @@ public final class BlightLocusBootstrap {
     private static void admit(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk,
             BlightLocusPolicy.Site selected) {
         BlightLocusData locusData = BlightLocusData.get(level);
+        if (!locusData.canClaim()) {
+            observeSite(level, selected, "rejected", "claim_data_unreadable");
+            return;
+        }
         BlockPos source = findEligibleBase(level, chunk);
         if (source == null) {
             observeSite(level, selected, "deferred", "no_eligible_ground");
@@ -95,7 +100,8 @@ public final class BlightLocusBootstrap {
             "blight.admit", result, reason, selected.key());
     }
 
-    private static BlockPos findEligibleBase(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk) {
+    /** Search only the supplied, already loaded chunk. WORLD_SURFACE alone can select a roof. */
+    public static BlockPos findEligibleBase(ServerLevel level, net.minecraft.world.level.chunk.ChunkAccess chunk) {
         int centerX = chunk.getPos().getMinBlockX() + 8;
         int centerZ = chunk.getPos().getMinBlockZ() + 8;
         // Search outward deterministically inside this chunk so water, leaves, or obstructed centers
@@ -111,6 +117,7 @@ public final class BlightLocusBootstrap {
                     int surfaceY = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                     BlockPos base = new BlockPos(x, surfaceY, z);
                     if (surfaceY > level.getMinBuildHeight()
+                            && level.getBlockState(base).is(BlockTags.DIRT)
                             && level.getBlockState(base).isSolidRender(level, base)) {
                         return base;
                     }

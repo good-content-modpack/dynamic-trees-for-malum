@@ -1,14 +1,18 @@
 package com.goodcontent.dtmalum.gametest;
 
+import com.goodcontent.dtmalum.BlightLocusBootstrap;
 import com.goodcontent.dtmalum.Dtmalum;
 import com.ferreusveritas.dynamictrees.api.worldgen.BiomePropertySelectors;
 import com.ferreusveritas.dynamictrees.api.worldgen.FeatureCanceller;
 import com.ferreusveritas.dynamictrees.tree.species.Species;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import net.minecraftforge.event.RegisterGameTestsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -33,6 +37,7 @@ public final class DtmalumGameTests {
     public static void dynamicRunewoodResourcesLoad(final GameTestHelper helper) {
         assertDynamicTree(helper, "runewood", "malum:runewood_sapling");
         assertDynamicTree(helper, "azure_runewood", "malum:azure_runewood_sapling");
+        assertBlightSkipsRoof(helper);
         helper.succeed();
     }
 
@@ -42,6 +47,22 @@ public final class DtmalumGameTests {
         assertCancels(helper, "malum:azure_runewood_tree");
         assertDoesNotCancel(helper, "malum:soulwood_tree");
         helper.succeed();
+    }
+
+    private static void assertBlightSkipsRoof(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var chunk = level.getChunkAt(helper.absolutePos(BlockPos.ZERO));
+        int x = chunk.getPos().getMinBlockX() + 8, z = chunk.getPos().getMinBlockZ() + 8;
+        var surface = new BlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) + 4, z);
+        var original = level.getBlockState(surface);
+        try {
+            level.setBlockAndUpdate(surface, Blocks.STONE_BRICKS.defaultBlockState());
+            BlockPos selected = BlightLocusBootstrap.findEligibleBase(level, chunk);
+            helper.assertTrue(selected != null && !surface.equals(selected), "opaque masonry roof must not claim a blight locus; use nearby terrain");
+            level.setBlockAndUpdate(surface, Blocks.GRASS_BLOCK.defaultBlockState());
+            helper.assertTrue(surface.equals(BlightLocusBootstrap.findEligibleBase(level, chunk)),
+                    "same solid surface with an eligible substrate remains the first candidate");
+        } finally { level.setBlockAndUpdate(surface, original); }
     }
 
     private static void assertDynamicTree(final GameTestHelper helper, final String tree, final String primitiveSapling) {
