@@ -82,6 +82,25 @@ public final class PlaytestLogContractTest {
         props.setProperty("bc.playtest.trace.test_mod.pos", "9999999999,0,0");
         check(!new PlaytestLog("test_mod", sink, now::get, props).traceEnabled("detail"), "overflowing block coordinate accepted");
     }
+    @Test public void rolloverAndResetUseTheWindowSideNotAnIncomingCallerSide() {
+        Capture sink = new Capture(); sink.trace = true;
+        AtomicLong now = new AtomicLong();
+        var props = new Properties();
+        props.setProperty("bc.playtest.trace.test_mod.dimension", "minecraft:overworld");
+        props.setProperty("bc.playtest.trace.test_mod.pos", "0,64,0");
+        var log = new PlaytestLog("test_mod", sink, now::get, props);
+        log.event("tree", "fruit", "server", "observed", "test", () -> "");
+        now.set(30_000_000_000L);
+        log.trace("tree", "foreign", new PlaytestLog.Context("client", "minecraft:the_nether", 8, "", "0,64,0"),
+            "observed", "test", () -> { throw new AssertionError("unmatched focus evaluated"); });
+        var last = sink.messages.get(sink.messages.size()-1);
+        check(last.contains("event=logging.summary") && last.contains("side=server"), "denied client relabeled a server window");
+        log.event("tree", "fruit", "server", "observed", "test", () -> "");
+        log.event("tree", "fruit", "client", "observed", "test", () -> "");
+        log.reset("client");
+        last = sink.messages.get(sink.messages.size()-1);
+        check(last.contains("event=logging.summary") && last.contains("side=common"), "mixed window not marked common");
+    }
     @Test public void sourceIdentityIsBoundedAndRejectsOtherModsOrMalformedMetadata() {
         PlaytestLog log = new PlaytestLog("test_mod", new Capture(), () -> 0L, new Properties());
         String head = "a".repeat(40);

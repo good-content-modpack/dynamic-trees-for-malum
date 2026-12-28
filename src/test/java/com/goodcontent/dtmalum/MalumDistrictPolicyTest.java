@@ -40,6 +40,21 @@ class MalumDistrictPolicyTest {
     }
 
     @Test
+    void overlappingTagsTryOrdinaryAfterAzureMissAndRetainAzurePriority() {
+        long seed = 99L;
+        int[] ordinary = findSelected(seed,false,.8F);
+        assertEquals(MalumDistrictPolicy.Runewood.ORDINARY,
+                MalumDistrictPolicy.select(seed,ordinary[0],ordinary[1],true,true,.8F));
+        assertEquals(MalumDistrictPolicy.Runewood.NATIVE,
+                MalumDistrictPolicy.select(seed,ordinary[0],ordinary[1],true,false,.8F));
+        int[] cold = findSelected(seed,true,.2F);
+        assertEquals(MalumDistrictPolicy.Runewood.AZURE,
+                MalumDistrictPolicy.select(seed,cold[0],cold[1],true,true,.2F));
+        assertEquals(MalumDistrictPolicy.Runewood.NATIVE,
+                MalumDistrictPolicy.select(seed,cold[0],cold[1],false,false,.2F));
+    }
+
+    @Test
     void ordinaryGapsNeverSelectAndFringesRemainSparseClues() {
         long seed = 121L;
         int ordinary = 0;

@@ -176,8 +176,24 @@ tasks.register('verifyFast') {
     dependsOn tasks.named('check')
 }
 
+tasks.register('verifyRuntimeArchive', Exec) {
+    group = 'verification'
+    dependsOn tasks.named('stageRuntimeJar')
+    def staged = layout.buildDirectory.file("libs/${project.base.archivesName.get()}-${project.version}.jar")
+    def raw = layout.buildDirectory.file('reobfJar/output.jar')
+    inputs.files(staged, raw)
+    doFirst {
+        def stagedFile = staged.get().asFile
+        def rawFile = raw.get().asFile
+        if (!stagedFile.isFile() || !rawFile.isFile() || java.nio.file.Files.mismatch(stagedFile.toPath(),rawFile.toPath()) != -1)
+            throw new GradleException('Staged runtime archive is not the current reobf output')
+        commandLine 'python3', '-B', file('scripts/verify_runtime_archive.py'), stagedFile
+    }
+}
+
 tasks.register('verifyFull') {
     group = 'verification'
+    dependsOn tasks.named('verifyRuntimeArchive')
     description = 'Runs the full verification lane, including headless Forge GameTests.'
     dependsOn tasks.named('verifyFast')
     dependsOn tasks.named('headlessGameTest')

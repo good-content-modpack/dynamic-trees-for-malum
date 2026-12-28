@@ -6,6 +6,14 @@ public final class MalumDistrictPolicy {
 
     private MalumDistrictPolicy() {}
 
+    public enum Runewood { AZURE, ORDINARY, NATIVE }
+
+    public static Runewood select(long seed, int x, int z, boolean azureTag, boolean ordinaryTag, float temperature) {
+        if (azureTag && shouldSelectRunewood(seed,x,z,true,temperature)) return Runewood.AZURE;
+        if (ordinaryTag && shouldSelectRunewood(seed,x,z,false,temperature)) return Runewood.ORDINARY;
+        return Runewood.NATIVE;
+    }
+
     public static boolean shouldSelectRunewood(long seed, int x, int z, boolean azure, float temperature) {
         if (azure && temperature > AZURE_MAX_TEMPERATURE) {
             return false;

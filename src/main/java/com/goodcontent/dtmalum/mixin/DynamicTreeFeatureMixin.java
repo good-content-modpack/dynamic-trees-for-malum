@@ -4,7 +4,6 @@ import com.goodcontent.dtmalum.MalumDistrictPolicy;
 import com.ferreusveritas.dynamictrees.api.TreeRegistry;
 import com.ferreusveritas.dynamictrees.api.worldgen.BiomePropertySelectors;
 import com.ferreusveritas.dynamictrees.systems.poissondisc.PoissonDisc;
-import com.ferreusveritas.dynamictrees.tree.species.Species;
 import com.ferreusveritas.dynamictrees.util.LevelContext;
 import com.ferreusveritas.dynamictrees.util.SafeChunkBounds;
 import com.ferreusveritas.dynamictrees.worldgen.BiomeDatabase;
@@ -57,17 +56,13 @@ abstract class DynamicTreeFeatureMixin {
         BlockPos position, BlockState state, RandomSource random
     ) {
         var biome = context.accessor().getBiome(position);
-        if (biome.is(AZURE_RUNEWOOD) || biome.is(RARE_AZURE_RUNEWOOD)) {
-            if (MalumDistrictPolicy.shouldSelectRunewood(seed, position.getX(), position.getZ(), true,
-                biome.value().getBaseTemperature())) {
-                return new BiomePropertySelectors.SpeciesSelection(TreeRegistry.findSpecies("dtmalum:azure_runewood"));
-            }
-        } else if ((biome.is(RUNEWOOD) || biome.is(RARE_RUNEWOOD))
-            && MalumDistrictPolicy.shouldSelectRunewood(seed, position.getX(), position.getZ(), false,
-                biome.value().getBaseTemperature())) {
-            return new BiomePropertySelectors.SpeciesSelection(TreeRegistry.findSpecies("dtmalum:runewood"));
-        }
-        return fallback.getSpecies(position, state, random);
+        return switch (MalumDistrictPolicy.select(seed, position.getX(), position.getZ(),
+                biome.is(AZURE_RUNEWOOD) || biome.is(RARE_AZURE_RUNEWOOD),
+                biome.is(RUNEWOOD) || biome.is(RARE_RUNEWOOD), biome.value().getBaseTemperature())) {
+            case AZURE -> new BiomePropertySelectors.SpeciesSelection(TreeRegistry.findSpecies("dtmalum:azure_runewood"));
+            case ORDINARY -> new BiomePropertySelectors.SpeciesSelection(TreeRegistry.findSpecies("dtmalum:runewood"));
+            case NATIVE -> fallback.getSpecies(position,state,random);
+        };
     }
 
     private static TagKey<Biome> biomeTag(String path) {

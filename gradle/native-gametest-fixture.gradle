@@ -1,9 +1,9 @@
 // Source-native fixture only; actual Forge RunConfig is authoritative, never JavaExec's premature root default.
 def runConfig = minecraft.runs.getByName('gameTestServer')
-def previousDirectory = project.file(runConfig.workingDirectory)
-def admittedId = project.findProperty('nativeGameTestAttemptId')
-def attemptDirectory = admittedId != null ? project.file('run-gametest/attempts/' + UUID.fromString(admittedId.toString())) :
-    previousDirectory.parentFile.name == 'attempts' ? previousDirectory : project.file('run-gametest/attempts/' + UUID.randomUUID())
+def requestedId = providers.gradleProperty('nativeGameTestAttemptId').orNull
+if (requestedId != null && UUID.fromString(requestedId).toString() != requestedId)
+    throw new GradleException('Noncanonical native attempt ID')
+def attemptDirectory = project.file('run-gametest/attempts/' + (requestedId ?: UUID.randomUUID().toString()))
 project.ext.nativeGameTestDirectory = attemptDirectory
 runConfig.workingDirectory(attemptDirectory)
 // Existing old directories are never deleted, moved, mutated or silently adopted as fresh evidence.
@@ -18,20 +18,42 @@ def actualDirectory = {
         throw new GradleException('Native RunConfig working-directory drift: ' + directory)
     directory
 }
+def claimDirectory = { java.nio.file.Path path ->
+    for (def candidate = path; candidate != null; candidate = candidate.parent) {
+        if (java.nio.file.Files.isSymbolicLink(candidate)) throw new GradleException('Linked native attempt path: ' + candidate)
+    }
+    java.nio.file.Files.createDirectories(path.parent)
+    java.nio.file.Files.createDirectory(path) // Atomic: preexisting log-only attempts are retained and refused.
+}
+def claimNativeGameTestAttempt = tasks.register('claimNativeGameTestAttempt') {
+    doLast { actualDirectory(); claimDirectory(attemptDirectory.toPath()) }
+}
+tasks.matching { it.name in ['syncGameTestStructures', 'syncGameTestStructuresGameTest', 'prepareGametestStructures', 'runGameTestServer']
+        || it.name.startsWith('prepareRunGameTestServer') }.configureEach { dependsOn(claimNativeGameTestAttempt) }
+
+// The authored tests inspect resources and cancellers, not incidental shoreline tree placement.
+def flatFixture = [layers: [[block: 'minecraft:bedrock', height: 1],
+                            [block: 'minecraft:dirt', height: 2],
+                            [block: 'minecraft:grass_block', height: 1]],
+                   biome: 'minecraft:plains', lakes: false, features: false, structure_overrides: []]
 def prepareProperties = { File properties ->
-    if (properties.exists() && !properties.isFile()) throw new GradleException('Native properties is not a regular file')
-    if (!properties.exists()) {
+    def path = properties.toPath()
+    def noFollow = java.nio.file.LinkOption.NOFOLLOW_LINKS
+    if (java.nio.file.Files.notExists(path, noFollow)) {
         properties.parentFile.mkdirs()
-        // The authored tests inspect registered resources and invoke cancellers,
-        // not natural terrain placement. Isolate them from incidental shoreline
-        // tree generation (which can select seagrass as unsupported root soil).
-        def flat = [layers: [[block: 'minecraft:bedrock', height: 1],
-                             [block: 'minecraft:dirt', height: 2],
-                             [block: 'minecraft:grass_block', height: 1]],
-                    biome: 'minecraft:plains', lakes: false, features: false, structure_overrides: []]
-        properties.text = '# Fresh nonshipping resource/canceller fixture; no incidental world generation.\n' +
+        java.nio.file.Files.writeString(path, '# Fresh nonshipping resource/canceller fixture; no incidental world generation.\n' +
             'level-type=minecraft:flat\ngenerate-structures=false\nlevel-seed=0\n' +
-            'generator-settings=' + groovy.json.JsonOutput.toJson(flat) + '\n'
+            'generator-settings=' + groovy.json.JsonOutput.toJson(flatFixture) + '\n', java.nio.file.StandardOpenOption.CREATE_NEW, java.nio.file.StandardOpenOption.WRITE)
+    }
+    if (!java.nio.file.Files.isRegularFile(path, noFollow)) throw new GradleException('Native properties is not a regular file')
+    def settings = new Properties()
+    java.nio.file.Files.newInputStream(path, noFollow).withCloseable { settings.load(it) }
+    if (settings.getProperty('level-type') != 'minecraft:flat' ||
+            settings.getProperty('generate-structures') != 'false' || settings.getProperty('level-seed') != '0' ||
+            settings.getProperty('level-name', 'world') != 'world' ||
+            settings.getProperty('generator-settings') == null ||
+            new groovy.json.JsonSlurper().parseText(settings.getProperty('generator-settings')) != flatFixture) {
+        throw new GradleException('Existing server.properties does not select the exact isolated flat native fixture')
     }
 }
 def verifyDiagnostics = { String text ->
@@ -81,10 +103,16 @@ tasks.register('verifyNativeGameTestFixtureGuard') {
                              [block: 'minecraft:grass_block', height: 1]],
                      biome: 'minecraft:plains', lakes: false, features: false, structure_overrides: []])
             throw new GradleException('Fresh flat fixture settings drifted')
-        def preserved = 'max-tick-time=123456\nlevel-name=retained-config\n'
+        def preserved = properties.text + 'max-tick-time=123456\nlevel-name=world\n'
         properties.text = preserved
         prepareProperties(properties)
-        if (properties.text != preserved) throw new GradleException('Existing native settings changed')
+        if (properties.text != preserved) throw new GradleException('Compatible authored native settings changed')
+        def incompatible = preserved + 'level-type=minecraft:normal\n'
+        properties.text = incompatible
+        boolean incompatibleRejected = false
+        try { prepareProperties(properties) } catch (GradleException expected) { incompatibleRejected = true }
+        if (!incompatibleRejected || properties.text != incompatible)
+            throw new GradleException('Incompatible retained settings must be refused without mutation')
         verifyDiagnostics('[00:00:00] [main/INFO] normal native setup')
         ['[00:00:00] [main/ERROR] synthetic guard input', '[00:00:00] [main/FATAL] synthetic guard input',
          '[00:00:00] [Server thread/WARN] [minecraft/LevelChunk]: Tried to load a block entity for block minecraft:chest but failed at location BlockPos{x=0,y=0,z=0}',
