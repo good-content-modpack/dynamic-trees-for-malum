@@ -67,7 +67,9 @@ final class DtmalumResourceTest {
         assertExists(Path.of("src/main/resources/dtmalum.mixins.json"));
         String mixin = Files.readString(Path.of("src/main/java/com/goodcontent/dtmalum/mixin/DynamicTreeFeatureMixin.java"));
         assertTrue(mixin.contains("getSpeciesSelector"));
-        assertTrue(mixin.contains("return fallback.getSpecies"), "non-district sites must retain the native selector fallback");
+        assertTrue(mixin.contains("return switch (MalumDistrictPolicy.select("));
+        assertTrue(mixin.contains("case NATIVE -> fallback.getSpecies(position,state,random);"),
+                "non-district sites must return the native selection with the original position, state and RNG");
         assertTrue(mixin.contains("getBaseTemperature"), "Azure suitability must use actual biome temperature");
 
         Path cancellers = TREE_ROOT.resolve("world_gen/feature_cancellers.json");
